@@ -4,7 +4,7 @@
 
 rustPlatform.buildRustPackage {
   pname = "psn";
-  version = "0.1.5";
+  version = "0.1.7";
 
   src = lib.cleanSource ../..;
 
