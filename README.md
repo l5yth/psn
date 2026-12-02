@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2026 l5yth -->
+<!-- Copyright (c) 2026-2027 l5yth -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
 # psn
