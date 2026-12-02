@@ -1,10 +1,10 @@
-# Copyright (c) 2026 l5yth
+# Copyright (c) 2026-2027 l5yth
 # SPDX-License-Identifier: Apache-2.0
 { lib, rustPlatform }:
 
 rustPlatform.buildRustPackage {
   pname = "psn";
-  version = "0.1.5";
+  version = "0.1.7";
 
   src = lib.cleanSource ../..;
 

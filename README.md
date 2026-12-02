@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2026 l5yth -->
+<!-- Copyright (c) 2026-2027 l5yth -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
 # psn
@@ -32,7 +32,7 @@ Read more: [Dev.to: psn - a minimalist process navigator for Linux](https://dev.
 - GNU/Linux. Process data is read from `/proc` via [sysinfo](https://crates.io/crates/sysinfo). No external binaries.
 - Rust stable toolchain (Rust 2024 edition, Cargo) for building from source.
 
-Core crates: `ratatui`, `crossterm`, `sysinfo`, `nix`, `anyhow`, `users`.
+Core crates: `ratatui`, `crossterm`, `sysinfo`, `nix`, `anyhow`.
 
 ## Installation
 
@@ -73,7 +73,7 @@ cargo run --release --
 ## Usage
 
 ```text
-psn v0.1.5
+psn v0.1.7
 process status navigator
 apache v2 (c) 2026 l5yth
 

@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2026 l5yth
+   Copyright (C) 2026-2027 l5yth
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@ use std::{
 };
 
 use anyhow::{Result, bail};
+use nix::unistd::{User, getuid};
 use ratatui::style::Color;
 use regex::RegexBuilder;
 use sysinfo::{ProcessStatus, ProcessesToUpdate, System, Uid};
@@ -74,13 +75,18 @@ pub fn compile_filter(filter: Option<String>, regex_mode: bool) -> Result<Option
 }
 
 /// Resolve a sysinfo uid to a displayable user string.
+///
+/// The name comes from `getpwuid_r(3)` through `nix`, so accounts served by
+/// NSS (LDAP, sssd) resolve as well as local ones. A uid with no passwd entry,
+/// or a failed lookup, falls back to the numeric uid; a process without a uid
+/// shows `?`.
 pub fn to_user(uid: Option<&Uid>) -> String {
     if let Some(uid_value) = uid {
         let uid_text = uid_value.to_string();
         if let Ok(uid_num) = uid_text.parse::<u32>()
-            && let Some(user) = users::get_user_by_uid(uid_num)
+            && let Ok(Some(user)) = User::from_uid(nix::unistd::Uid::from_raw(uid_num))
         {
-            return user.name().to_string_lossy().to_string();
+            return user.name;
         }
         return uid_text;
     }
@@ -210,7 +216,7 @@ pub fn refresh_rows(
     sys.refresh_processes(ProcessesToUpdate::All, true);
 
     let current_uid = if user_only {
-        users::get_current_uid().to_string().parse::<Uid>().ok()
+        getuid().to_string().parse::<Uid>().ok()
     } else {
         None
     };
@@ -339,6 +345,14 @@ mod tests {
     fn to_user_keeps_uid_text_when_name_not_resolved() {
         let uid: Uid = "4294967295".parse().expect("uid parse must succeed");
         assert_eq!(to_user(Some(&uid)), uid.to_string());
+    }
+
+    #[test]
+    fn to_user_resolves_uid_zero_to_root() {
+        // uid 0 is `root` in every passwd database psn is built against,
+        // including the nix build sandbox's synthetic /etc/passwd.
+        let uid: Uid = "0".parse().expect("uid parse must succeed");
+        assert_eq!(to_user(Some(&uid)), "root");
     }
 
     #[test]
@@ -585,9 +599,13 @@ mod tests {
     }
 
     #[test]
-    fn refresh_rows_user_only_applies_current_uid_branch() {
+    fn refresh_rows_user_only_keeps_the_current_process() {
+        // The test process runs under the invoking user's real uid, so a
+        // user-only refresh that read the wrong uid would filter it out.
         let mut sys = System::new_all().expect("sysinfo should initialize");
-        let _rows = refresh_rows(&mut sys, None, true);
+        let me = std::process::id() as i32;
+        let rows = refresh_rows(&mut sys, None, true);
+        assert!(rows.iter().any(|row| row.pid == me));
     }
 
     #[test]
